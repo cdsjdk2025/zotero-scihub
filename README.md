@@ -1,8 +1,15 @@
-# Note/News:
-Big recent update that fixes lots of small issues and the major compat ones for newer version of zotero.
+# Zotero Scihub Enhanced
 
+个人增强版基于官方 [v2.0.1](https://github.com/ethanwillis/zotero-scihub/releases/tag/v2.0.1)（`f8a27f3`）。请仅下载有权访问的文献。
 
-# Zotero Scihub
+1. 从本次构建或 Actions 的 `zotero-scihub-enhanced` 产物中取出 XPI。在 Zotero 的“工具 → 插件 → 齿轮 → 从文件安装插件”中选择它。沿用 `scihub@example.com` 和 `zoteroscihub.*`，会替换官方插件，不能并装。安装前请记录现有设置。
+2. 右键文献或分类选择 Update Scihub PDF，也可使用工具菜单。新文献默认自动入队，可在设置中关闭。运行或暂停期间提交的任务合并，按库和条目 ID 去重。只统计普通文献，已有 PDF 或缺 DOI 计入跳过，所有来源均找不到 PDF 计入失败。
+3. 主窗口右下角显示当前标题和处理进度。遇到验证时在 Zotero 内置浏览器手动完成，再点“恢复”重试当前文献。只在本次会话内保留队列。“取消”停止整个队列，保留已导入附件。已经交给 Zotero 的开放获取检索或附件写入可能继续完成。
+4. 在下一批开始前点“复制失败清单”保存标题、DOI 和原因。结果只在内存中保留。网络错误、429 和 5xx 每个请求最多重试一次，默认等待 1 秒，429 缺少有效 Retry-After 时等待 30 秒。按服务器指示等待期间可以取消。
+
+**维护**　`master` 跟踪上游。用功能分支向 `custom` 提交 PR，审查通过后再合并。首次合并前从 PR 分支构建。增强版使用递增的三段数字版本，从 `2.0.101` 开始，高于 `2.0.1`。更新源只指向个人仓库，首次正式发布前更新链接可能返回 404。升级上游时检查重复实现、插件 ID、设置、版本和更新链接。
+
+**本地验收**　在 Zotero 7 和 10 的测试资料库安装，核对已有设置、自动和手动入口、重命名开关、附件能否打开、真实验证后的恢复、取消、复制、禁用清理。正式发布后再检查更新检测。
 
 This is an add-on for [Zotero](https://www.zotero.org/) 7 to 10 that enables automatic download of PDFs for items with a DOI.
 
@@ -10,7 +17,7 @@ This is an add-on for [Zotero](https://www.zotero.org/) 7 to 10 that enables aut
 
 #### Install
 
-- Download the latest release (.xpi file) from the [Releases Page](https://github.com/ethanwillis/zotero-scihub/releases)
+- Download the latest release (.xpi file) from the [Releases Page](https://github.com/cdsjdk2025/zotero-scihub/releases)
   _Note_ If you're using Firefox as your browser, right click the xpi and select "Save As.."
 - In Zotero click "Tools" in the top menu bar and then click "Plugins"
 - Click the gear icon in the top right and select "Install Plugin From File…"
@@ -32,7 +39,7 @@ papers are uploaded by the community.
 
 Sci-Hub may ask you to prove that you are not a robot. When that happens the plugin
 opens the Sci-Hub page in a Zotero window: answer the question there ("No"/"Нет"),
-close the window and run "Update Scihub PDF" again. Solving it in your regular
+return to the progress panel and click 恢复 (Resume). Solving it in your regular
 browser would not help, since Zotero does not see your browser's cookies.
 
 #### Configuration
@@ -63,7 +70,7 @@ Use **Node.js 22.x** and its bundled npm, matching CI. `.tool-versions` pins
 Node.js for asdf users. Run these commands from the repository root:
 
 ```sh
-git clone --branch master git@github.com:ethanwillis/zotero-scihub.git
+git clone --branch custom git@github.com:cdsjdk2025/zotero-scihub.git
 cd zotero-scihub
 npm ci
 npm test
@@ -93,14 +100,14 @@ as a build repair: it can introduce incompatible major versions.
    (`npm version <version> --no-git-tag-version` when changing it), and update
    `CHANGELOG.md`.
 2. Run `npm ci`, `npm test`, and `npm run build`; check the generated XPI in Zotero.
-3. Commit and push the changes to `master`, then push a matching, unused tag:
+3. After review, merge into `custom`. With release approval, tag the approved commit:
    `git tag -a v<version> -m "Release <version>"` and
    `git push origin v<version>`.
 4. Wait for the **Release** GitHub Actions workflow to succeed. It builds on
-   Ubuntu with Node 22 and publishes the XPI and `update.json`, using the
+   Ubuntu with Node 22 and creates a draft release with the XPI and `update.json`, using the
    changelog as release notes. Ordinary branch and pull-request builds do not
    publish releases.
-5. Check that both assets download from the release and that `update.json`
+5. After explicit approval, publish the draft as the latest release. Check that both assets download from the release and that `update.json`
    points to its XPI. Keep both assets: the manifest uses the latest release's
    `update.json` for automatic updates.
 

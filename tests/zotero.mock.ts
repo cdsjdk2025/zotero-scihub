@@ -1,8 +1,5 @@
-import { IZotero, ZoteroItem, ZoteroObserver, ProgressWindow } from '../typings/zotero'
+import { IZotero, ZoteroItem, ZoteroObserver } from '../typings/zotero'
 import { regularItem1, regularItem2, attachmentsById } from './zoteroItem.mock'
-import { spy } from 'sinon'
-
-const progressWindowSpy = spy()
 
 const Zotero: IZotero = new class {
   public Scihub
@@ -62,6 +59,9 @@ const Zotero: IZotero = new class {
       successCodes?: number[] | false
       headers?: Record<string, string>
     }): Promise<XMLHttpRequest> {
+      if (options?.responseType === 'arraybuffer') {
+        return { status: 200, response: new TextEncoder().encode('%PDF-1.7').buffer } as XMLHttpRequest
+      }
       const xhr = new XMLHttpRequest()
       xhr.open(method, url, false)
       if (options?.responseType) {
@@ -72,8 +72,19 @@ const Zotero: IZotero = new class {
     }
   }
 
+  public Utilities = { Internal: { copyTextToClipboard: (_text: string) => undefined } }
+  public File = {
+    getValidFileName: (name: string) => name,
+    putContentsAsync: () => Promise.resolve(),
+  }
   public Attachments = new class {
-    public async importFromURL(_options: Record<string, any>): Promise<ZoteroItem> {
+    public createTemporaryStorageDirectory() {
+      const dir = { path: '/mock', clone: () => dir, append: () => undefined, exists: () => true, remove: () => undefined }
+      return Promise.resolve(dir)
+    }
+    public isRenameAllowedForType() { return true }
+    public getFileBaseNameFromItem(item: ZoteroItem) { return item.getField('title') }
+    public async createURLAttachmentFromTemporaryStorageDirectory(_options: Record<string, any>): Promise<ZoteroItem> {
       return Promise.resolve(regularItem1)
     }
     public async addAvailableFile(_item: ZoteroItem, _options?: { methods?: string[] }): Promise<ZoteroItem | false> {
@@ -89,15 +100,6 @@ const Zotero: IZotero = new class {
     public async register(_options: Record<string, any>): Promise<string> { return Promise.resolve('pane-id') }
     public unregister(_id: string) { return }
   }
-
-  public ProgressWindow = class implements ProgressWindow {
-    public changeHeadline(headline: string, _icon?: string, _postText?: string) {
-      progressWindowSpy(headline)
-    }
-    public addDescription(_body: string) { return }
-    public startCloseTimer(_millis: number) { return }
-    public show() { return }
-  }
 }
 
-export { Zotero, progressWindowSpy }
+export { Zotero }

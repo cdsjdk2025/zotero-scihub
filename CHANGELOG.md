@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.101 — Enhanced (unreleased)
+
+- Share a single session queue across manual and automatic downloads. Show progress, cancellation, and a copyable failure report in Zotero.
+- Pause on recognized challenges and resume the same item only on user action.
+- Bound HTTP retries and honor Retry-After. Validate PDF headers and use native attachment storage and filename settings.
+- Adapt the bounded download approach from [#117](https://github.com/ethanwillis/zotero-scihub/issues/117) and [#118](https://github.com/ethanwillis/zotero-scihub/pull/118). A single full GET avoids an extra probe. Retry the same URL once for transient failures.
+- Keep the original ID and preferences, use the fork update feed, upload CI artifacts and prepare tag-based draft releases.
+
 ## 2.0.1 — PDF file renaming
 
 - Downloaded PDFs now use Zotero's file renaming settings and parent-item

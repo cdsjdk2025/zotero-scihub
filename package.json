@@ -1,6 +1,6 @@
 {
   "name": "zotero-scihub",
-  "version": "2.0.1",
+  "version": "2.0.101",
   "description": "Download papers and books by DOI from Sci-Hub",
   "scripts": {
     "lint": "eslint . --ext .ts --cache --cache-location .eslintcache/",
@@ -11,16 +11,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/ethanwillis/zotero-scihub.git"
+    "url": "https://github.com/cdsjdk2025/zotero-scihub.git"
   },
   "author": {
     "name": "ethanwillis",
     "email": "example@example.com"
   },
   "bugs": {
-    "url": "https://github.com/ethanwillis/zotero-scihub/issues"
+    "url": "https://github.com/cdsjdk2025/zotero-scihub/issues"
   },
-  "homepage": "https://github.com/ethanwillis/zotero-scihub",
+  "homepage": "https://github.com/cdsjdk2025/zotero-scihub",
   "devDependencies": {
     "@istanbuljs/nyc-config-typescript": "^1.0.1",
     "@types/chai": "^4.2.21",
