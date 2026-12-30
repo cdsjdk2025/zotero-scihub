@@ -7,20 +7,24 @@ import { spy, stub, FakeXMLHttpRequest, fakeServer } from 'sinon'
 import { JSDOM } from 'jsdom'
 globalThis.DOMParser = new JSDOM().window.DOMParser
 
-import { Zotero, progressWindowSpy } from './zotero.mock'
+import { Zotero } from './zotero.mock'
 import { collectionItem, itemWithoutDOI, itemWithPdf, regularItem1, regularItem2, DOIinExtraItem, DOIinUrlItem, captchaItem, unavailableItem } from './zoteroItem.mock'
 globalThis.Zotero = Zotero
 
+import { BatchPanel } from '../content/batch'
 import { Scihub } from '../content/scihub'
 Zotero.Scihub = new Scihub()
 
 describe('Scihub test', () => {
   describe('updateItems', () => {
     let attachmentSpy
+    let summary
+    let render
     let server
 
     beforeEach(() => {
-      attachmentSpy = spy(Zotero.Attachments, 'importFromURL')
+      render = stub(BatchPanel.prototype, 'render').callsFake(batch => { summary = batch })
+      attachmentSpy = spy(Zotero.Attachments, 'createURLAttachmentFromTemporaryStorageDirectory')
 
       // Allows sinon to enable FakeXHR module, since xhr is not available otherwise
       globalThis.XMLHttpRequest = FakeXMLHttpRequest
@@ -56,9 +60,9 @@ describe('Scihub test', () => {
     })
 
     afterEach(() => {
+      render.restore()
       attachmentSpy.restore()
       server.restore()
-      progressWindowSpy.resetHistory()
     })
 
     it('does nothing if there is no items to update', async () => {
@@ -103,31 +107,31 @@ describe('Scihub test', () => {
       expect(attachmentSpy.callCount).to.equals(3)
 
       expect(attachmentSpy.firstCall.args[0].url).to.equal('https://example.com/regular_item_1.pdf')
-      expect(attachmentSpy.firstCall.args[0].renameIfAllowedType).to.equal(true)
+      expect(attachmentSpy.firstCall.args[0].filename).to.equal(`${attachmentSpy.firstCall.args[0].title  }.pdf`)
       expect(attachmentSpy.firstCall.args[0].title).to.equal('regularItemTitle1')
 
       expect(attachmentSpy.secondCall.args[0].url).to.equal('https://example.com/doi_in_extra_item.pdf?param=val#tag')
-      expect(attachmentSpy.secondCall.args[0].renameIfAllowedType).to.equal(true)
+      expect(attachmentSpy.secondCall.args[0].filename).to.equal(`${attachmentSpy.secondCall.args[0].title  }.pdf`)
       expect(attachmentSpy.secondCall.args[0].title).to.equal('DOIinExtraItemTitle')
 
       expect(attachmentSpy.thirdCall.args[0].url).to.equal('https://example.com/doi_in_url_item.pdf')
-      expect(attachmentSpy.thirdCall.args[0].renameIfAllowedType).to.equal(true)
+      expect(attachmentSpy.thirdCall.args[0].filename).to.equal(`${attachmentSpy.thirdCall.args[0].title  }.pdf`)
       expect(attachmentSpy.thirdCall.args[0].title).to.equal('DOIinUrlItemTitle')
     })
 
-    it('unavailable item shows popup and continues execution', async () => {
+    it('unavailable item reports failure and continues execution', async () => {
       // regularItem2 has no PDF available
       await Zotero.Scihub.updateItems([regularItem2, regularItem1])
 
-      expect(progressWindowSpy.calledWith('Error')).to.be.true
+      expect(summary.failures.length > 0).to.be.true
       expect(attachmentSpy.calledOnce).to.be.true
     })
 
-    it('unavailable item with rich error message shows popup and continues execution', async () => {
+    it('unavailable item with rich error message reports failure and continues execution', async () => {
       // unavailableItem has no PDF available, but reports different error
       await Zotero.Scihub.updateItems([unavailableItem, regularItem1])
 
-      expect(progressWindowSpy.calledWith('Error')).to.be.true
+      expect(summary.failures.length > 0).to.be.true
       expect(attachmentSpy.calledOnce).to.be.true
     })
 
@@ -142,7 +146,7 @@ describe('Scihub test', () => {
 
       expect(attachmentSpy.calledOnce).to.be.true
       expect(attachmentSpy.firstCall.args[0].url).to.equal('https://sci-net.xyz/storage/2024/paper.pdf#view=FitH')
-      expect(attachmentSpy.firstCall.args[0].renameIfAllowedType).to.equal(true)
+      expect(attachmentSpy.firstCall.args[0].filename).to.equal(`${attachmentSpy.firstCall.args[0].title  }.pdf`)
     })
 
     it('attaches an open-access copy when neither Sci-Hub nor Sci-Net have the PDF', async () => {
@@ -153,7 +157,7 @@ describe('Scihub test', () => {
 
       expect(openAccessStub.calledOnceWith(regularItem2)).to.be.true
       expect(attachmentSpy.notCalled).to.be.true
-      expect(progressWindowSpy.calledWith('Error')).to.be.false
+      expect(summary.failures.length > 0).to.be.false
 
       openAccessStub.restore()
     })
@@ -163,7 +167,11 @@ describe('Scihub test', () => {
       const alertStub = stub(Zotero, 'alert')
 
       // captachItem has weird response
-      await Zotero.Scihub.updateItems([captchaItem, regularItem1])
+      const run = Zotero.Scihub.updateItems([captchaItem, regularItem1])
+      await new Promise(resolve => setImmediate(resolve))
+      expect(summary.state).to.equal('paused')
+      Zotero.Scihub.cancel()
+      await run
 
       expect(openInViewerSpy.calledOnce).to.be.true
       expect(attachmentSpy.notCalled).to.be.true

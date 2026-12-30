@@ -30,14 +30,20 @@ interface ZoteroLibrary {
   editable: boolean
 }
 
-interface ProgressWindow {
-  changeHeadline: (headline: string, icon?: string, postText?: string) => void
-  addDescription: (body: string) => void
-  startCloseTimer: (millis: number) => void
-  show: () => void
+interface StorageFile {
+  path: string
+  clone(): StorageFile
+  append(name: string): void
+  exists(): boolean
+  remove(recursive: boolean): void
 }
 
 interface IZotero {
+  Utilities: { Internal: { copyTextToClipboard(text: string): void } }
+  File: {
+    getValidFileName(name: string): string
+    putContentsAsync(file: StorageFile, data: Blob): Promise<void>
+  }
   Scihub: import('../content/scihub').Scihub
 
   initializationPromise: Promise<void>
@@ -73,6 +79,9 @@ interface IZotero {
     request: (method: string, url: string, options?: {
       body?: string,
       responseType?: XMLHttpRequestResponseType,
+      timeout?: number,
+      cancellerReceiver?: (abort: () => void) => void,
+      errorDelayMax?: number,
       noCache?: boolean,
       successCodes?: number[] | false,
       headers?: Record<string, string>,
@@ -80,7 +89,10 @@ interface IZotero {
   }
 
   Attachments: {
-    importFromURL: (options: Record<string, any>) => Promise<ZoteroItem>
+    createTemporaryStorageDirectory(): Promise<StorageFile>
+    isRenameAllowedForType(type: string, libraryID: string): boolean
+    getFileBaseNameFromItem(item: ZoteroItem, options: { attachmentTitle: string }): string
+    createURLAttachmentFromTemporaryStorageDirectory: (options: Record<string, any>) => Promise<ZoteroItem>
     // Zotero's "Find Full Text": resolves an open-access PDF and attaches it, false if none
     addAvailableFile: (item: ZoteroItem, options?: { methods?: string[] }) => Promise<ZoteroItem | false>
   }
@@ -93,10 +105,6 @@ interface IZotero {
     register: (options: { pluginID: string, src: string, label?: string, image?: string, scripts?: string[] }) => Promise<string>
     unregister: (id: string) => void
   }
-
-  ProgressWindow: {
-    new(): ProgressWindow
-  }
 }
 
-export { ZoteroItem, ZoteroObserver, IZotero, IZoteroPane, ProgressWindow }
+export { ZoteroItem, ZoteroObserver, IZotero, IZoteroPane }
